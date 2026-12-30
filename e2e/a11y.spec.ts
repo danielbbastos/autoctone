@@ -70,3 +70,20 @@ test("focusing the staged cross-link makes it visible (no focus on hidden)", asy
     .poll(() => link.evaluate((el) => getComputedStyle(el).opacity))
     .toBe("1");
 });
+
+test("focusing a who-profits card's link makes the card visible (no focus on hidden)", async ({
+  page,
+}) => {
+  const link = page.locator("#lucro .who-profits-card a").first();
+  await page.locator("#lucro").scrollIntoViewIfNeeded();
+  await link.focus();
+  // On desktop the card waits off-stage right at opacity 0, and in the outro it
+  // is stacked and scaled 6×; :focus-within must snap it back to a state where
+  // the focus ring is actually on screen. Asserted as "on screen", not as
+  // specific computed transforms — those serialise differently depending on
+  // whether the value came from the transition or the override.
+  const card = page.locator("#lucro .who-profits-card").first();
+  await expect.poll(() => card.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  await expect(link).toBeVisible();
+  await expect(link).toBeInViewport();
+});

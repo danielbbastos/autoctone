@@ -6,6 +6,7 @@ import type { SourceRef } from "@/lib/types";
 import { getDictionary, localize, pick, type Locale } from "@/lib/i18n";
 import { SourceMarks } from "./SourceMarks";
 import { CrossLink } from "./CrossLink";
+import { WhoProfitsStage } from "./WhoProfitsStage";
 
 /** Unique source refs across the section's body, in first-seen order. */
 export function collectSources(section: Section): SourceRef[] {
@@ -22,7 +23,9 @@ export function NarrativeSection({
   heading = "h2",
   staged = false,
   firstStaged = false,
+  whoProfits = false,
   seamAbove = false,
+  planeAbove = false,
   children,
 }: {
   section: Section;
@@ -43,11 +46,26 @@ export function NarrativeSection({
    */
   firstStaged?: boolean;
   /**
+   * Who-profits variant: the section pins, the copy leaves, then `children`
+   * assemble sideways. Unlike every other variant the children are lifted OUT of
+   * `.section-index` — the card row is wider than the copy measure and has to be
+   * a sibling of it, not a descendant.
+   */
+  whoProfits?: boolean;
+  /**
    * Soften the top edge with an emerald seam — for a normal section that follows
    * a dark full-bleed scene (the burnt-forest run), so the backdrop dissolves
    * into the canopy instead of cutting.
    */
   seamAbove?: boolean;
+  /**
+   * Open on the flat colour the scene above zoomed into rather than on the
+   * canopy — the who-profits outro hands its plane to this section, which paints
+   * the identical value so the join cannot be seen. Because that field is already
+   * still when the reader gets here, this section pins too and its blocks resolve
+   * ON the plane rather than sliding up into it. Staging: ".plane-carry".
+   */
+  planeAbove?: boolean;
   children?: ReactNode;
 }) {
   const dict = getDictionary(locale);
@@ -57,10 +75,11 @@ export function NarrativeSection({
   const kicker = pick(locale, section.kicker, section.kickerEn);
   const sources = collectSources(section);
 
-  // Staged scenes move the padding/centring onto the sticky stage; the tall
+  // Pinned variants move the padding/centring onto the sticky stage; the tall
   // outer section exists only to supply scroll distance.
+  const pinned = staged || planeAbove;
   const layout = `flex min-h-screen flex-col justify-center px-6 sm:px-12 ${
-    staged ? "py-16" : "py-32"
+    pinned ? "py-16" : "py-32"
   }`;
 
   const content = (
@@ -102,20 +121,47 @@ export function NarrativeSection({
 
         {section.link ? <CrossLink locale={locale} link={section.link} /> : null}
 
-      {children ? <div className="mt-12">{children}</div> : null}
+      {children && !whoProfits ? <div className="mt-12">{children}</div> : null}
     </div>
   );
+
+  if (whoProfits) {
+    return (
+      <section
+        id={section.id}
+        className={`who-profits-scene relative${seamAbove ? " scene-seam scene-seam--emerald" : ""}`}
+      >
+        {/* WhoProfitsStage is a client component only so it can publish the beat
+         * the reader has scrolled to; everything inside it stays server-rendered.
+         * Copy and cards are layered into the same grid cell of the stage — the
+         * copy leaves before the cards arrive, so they never compete for the
+         * stage's one 100dvh. See ".who-profits-scene" in globals.css. */}
+        <WhoProfitsStage>
+          <div className="who-profits-plantation" aria-hidden />
+          <div className={`who-profits-copy ${layout}`}>{content}</div>
+          {children}
+        </WhoProfitsStage>
+      </section>
+    );
+  }
+
+  if (pinned) {
+    const [scene, stage] = planeAbove
+      ? ["plane-carry", "plane-stage"]
+      : [`staged-scene${firstStaged ? " staged-scene--first scene-seam" : ""}`, "staged-stage"];
+    return (
+      <section id={section.id} className={`relative ${scene}`}>
+        <div className={`${stage} ${layout}`}>{content}</div>
+      </section>
+    );
+  }
 
   return (
     <section
       id={section.id}
-      className={`relative ${
-        staged
-          ? `staged-scene${firstStaged ? " staged-scene--first scene-seam" : ""}`
-          : `${layout}${seamAbove ? " scene-seam scene-seam--emerald" : ""}`
-      }`}
+      className={`relative ${layout}${seamAbove ? " scene-seam scene-seam--emerald" : ""}`}
     >
-      {staged ? <div className={`staged-stage ${layout}`}>{content}</div> : content}
+      {content}
     </section>
   );
 }

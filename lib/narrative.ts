@@ -25,11 +25,22 @@ export type Section = {
    * "invasion" swaps in the embers scene. "staged-lead"/"staged-follow" render
    * as ONE pinned shared-backdrop run and must stay adjacent, lead immediately
    * before follow — enforced in __tests__/content.test.ts, not by convention.
+   * "who-profits" pins the section and plays it as scroll-TRIGGERED beats: the
+   * copy leaves, three cards assemble into a row, then the row stacks and zooms.
    */
-  scene?: "invasion" | "staged-lead" | "staged-follow";
+  scene?: "invasion" | "staged-lead" | "staged-follow" | "who-profits";
   /** Soften the top edge with an emerald seam — a normal section that follows a
    * dark full-bleed run, so the backdrop dissolves into the canopy. */
   seamAbove?: boolean;
+  /**
+   * Open on the flat colour the scene above zoomed into, instead of on the
+   * canopy: the section paints that same field and only lets it go at its foot,
+   * so the join is invisible and the copy just arrives. Only meaningful directly
+   * after a "who-profits" scene — enforced in __tests__/content.test.ts.
+   */
+  planeAbove?: boolean;
+  /** Captions for the pinned fire scene that plays right after this section. */
+  fireBeats?: { rows: Claim; spotting: Claim; standing: Claim };
 };
 
 export const SECTIONS = [
@@ -145,15 +156,15 @@ export const SECTIONS = [
     body: [
       {
         pt:
-          "O Eucalyptus globulus não só sobrevive ao fogo como o aproveita. A casca fibrosa solta-se em tiras " +
-          "que ardem e voam quilómetros à frente da frente de fogo, abrindo novos focos muito antes de as " +
-          "chamas chegarem — foi este mecanismo que ajudou a alastrar o incêndio de Pedrógão.",
+          "O Eucalyptus globulus não só sobrevive ao fogo como o aproveita. A casca solta-se em tiras que " +
+          "ardem e voam à frente das chamas, abrindo novos focos. Em Pedrógão, as projeções, a curta e a " +
+          "longa distância, foram decisivas.",
         en:
-          "Eucalyptus globulus doesn't just survive fire — it puts it to work. Its fibrous bark peels off in " +
-          "strips that burn and fly kilometres ahead of the fire front, starting new ignitions long before " +
-          "the flames arrive — the very mechanism that helped the Pedrógão fire spread.",
+          "Eucalyptus globulus doesn't just survive fire — it puts it to work. Its bark peels off in strips " +
+          "that burn and fly ahead of the flames, starting new fires. In Pedrógão, embers landing both near " +
+          "and far proved decisive.",
         sources: [
-          { id: "cti2017", note: "Projeção de brasas / focos secundários a longa distância." },
+          { id: "cti2017", note: "Relatório de junho, pp. 80–82 e 101 (PDF): projeções a curta e longa distância." },
           { id: "fireEcology" },
         ],
       },
@@ -176,6 +187,7 @@ export const SECTIONS = [
   },
   {
     id: "lucro",
+    scene: "who-profits",
     seamAbove: true,
     kicker: "Quem lucra",
     kickerEn: "Who profits",
@@ -206,6 +218,7 @@ export const SECTIONS = [
   },
   {
     id: "fogo",
+    planeAbove: true,
     kicker: "O fogo",
     kickerEn: "The fire",
     titlePt: "Pedrógão Grande, junho de 2017",
@@ -214,33 +227,58 @@ export const SECTIONS = [
       {
         pt:
           "A 17 de junho de 2017, um incêndio em Pedrógão Grande matou 66 pessoas, muitas em fuga nas estradas. " +
-          "A projeção de brasas a longa distância — favorecida pela casca do eucalipto — abriu novas frentes " +
-          "à frente das chamas.",
+          "A projeção de brasas, a curta e a longa distância, abriu novos focos à frente das chamas.",
         en:
           "On 17 June 2017, a wildfire in Pedrógão Grande killed 66 people, many while fleeing along the roads. " +
-          "Long-distance ember showers — aided by the eucalyptus's bark — opened new fronts ahead of " +
-          "the flames.",
-        sources: [{ id: "cti2017", note: "66 vítimas mortais; projeção de focos secundários." }],
+          "Embers, landing both near and far, started new fires ahead of the flames.",
+        sources: [
+          { id: "pedrogaoVitimas", note: "66 mortos." },
+          {
+            id: "cti2017",
+            note: "Relatório de junho, pp. 14, 80–82 e 116 (PDF). Contava 64 mortos à data, com uma 65.ª vítima em investigação (p. 114).",
+          },
+        ],
       },
       {
         pt:
           "Não foi um caso isolado. Em outubro do mesmo ano, uma segunda vaga de incêndios varreu o centro " +
           "e o norte do país, e 2017 fechou como o ano mais mortífero de que há registo — mais de uma " +
-          "centena de vidas perdidas ao fogo. No meio da destruição, os sobreiros ficaram de pé.",
+          "centena de vidas perdidas ao fogo. Em Pedrógão, nos locais onde morreram " +
+          "pessoas, nenhum pinheiro ou eucalipto ficou com a copa verde. Muitos sobreiros ficaram.",
         en:
           "It was not an isolated case. In October of the same year, a second wave of fires swept the centre " +
           "and north of the country, and 2017 closed as the deadliest year on record — more than a hundred " +
-          "lives lost to fire. Amid the destruction, the cork oaks were left standing.",
-        sources: [{ id: "cti2017", note: "Junho (Pedrógão) 66 mortos; total do ano superior a uma centena." }],
+          "lives lost to fire. In Pedrógão, where people died, no pine or " +
+          "eucalyptus kept a green crown. Many cork oaks did.",
+        sources: [
+          {
+            id: "cti2017",
+            note: "Relatório de outubro, p. 144 (PDF): 112 vítimas nos dois eventos. Relatório de junho, p. 113: copas junto aos locais das fatalidades.",
+          },
+        ],
       },
     ],
-    pullQuote: {
-      pt: "No meio da destruição, os sobreiros permaneceram de pé.",
-      en: "Amid the destruction, the cork oaks remained standing.",
+    fireBeats: {
+      rows: {
+        pt: "Filas iguais, plantadas para crescer depressa.",
+        en: "Identical rows, planted to grow fast.",
+        sources: [{ id: "celpa", note: "Eucalipto explorado em rotações curtas." }],
+      },
+      spotting: {
+        pt: "A casca solta-se em brasa e voa. O fogo passa a arder à frente de si próprio.",
+        en: "The bark tears loose, burning, and flies. The fire starts burning ahead of itself.",
+        sources: [{ id: "cti2017", note: "Projeção de focos secundários." }],
+      },
+      standing: {
+        pt: "Em Ferraria de São João, o incêndio apagou\u2011se sozinho no sobreiral junto à aldeia.",
+        en: "In Ferraria de São João, the fire went out by itself in the cork oak grove beside the village.",
+        sources: [{ id: "cti2017", note: "Relatório de junho, p. 181 (PDF), figura 9.2: «Autoextinção do incêndio […] no sobreiral»." }],
+      },
     },
   },
   {
     id: "porque",
+    seamAbove: true,
     kicker: "Porquê?",
     kickerEn: "Why?",
     titlePt: "A economia da pasta de papel",
@@ -349,11 +387,26 @@ export const SECTIONS = [
         pt:
           "Nem todas as árvores ardem da mesma maneira. Estas espécies nativas resistem ao fogo, rebentam " +
           "depois dele ou funcionam como barreiras naturais — a verdadeira infraestrutura de defesa de " +
-          "Portugal contra os incêndios, e ela cresce sozinha.",
+          "Portugal contra os incêndios.",
         en:
           "Not all trees burn the same way. These native species resist fire, resprout after it or act as " +
-          "natural barriers — Portugal's true defence infrastructure against wildfire, and it grows on its own.",
+          "natural barriers — Portugal's true defence infrastructure against wildfire.",
         sources: [{ id: "ifn6" }],
+      },
+      {
+        pt:
+          "Mas não basta trocar de árvore. Nas simulações da comissão que investigou Pedrógão, substituir o " +
+          "eucalipto por sobreiro ou carvalho muda pouco se o mato continuar a crescer por baixo. O que " +
+          "faz diferença é o bosque maduro e fechado: em metade da área de eucalipto, reduziria a área " +
+          "ardida em cerca de 57%.",
+        en:
+          "But swapping one tree for another is not enough. In simulations by the commission that investigated " +
+          "Pedrógão, replacing eucalyptus with cork oak or oak changes little if the undergrowth keeps " +
+          "growing beneath. What makes the difference is mature, closed woodland: on half the eucalyptus " +
+          "area, it would cut the area burned by about 57%.",
+        sources: [
+          { id: "cti2017", note: "Relatório de junho, pp. 179–180 (PDF), figura 9.1: simulação com o BehavePlus." },
+        ],
       },
     ], // cards rendered from SPECIES (see lib/species.ts)
   },
@@ -514,17 +567,17 @@ export const STATS = [
     unitEn: "dead",
     labelPt: "no incêndio de Pedrógão Grande, 17 de junho de 2017",
     labelEn: "in the Pedrógão Grande fire, 17 June 2017",
-    sources: [{ id: "cti2017" }],
+    sources: [{ id: "pedrogaoVitimas" }],
   },
   {
     slug: "ano-2017-ardido",
-    value: "≈ 540 000",
-    valueEn: "≈ 540,000",
+    value: "≈ 442 000",
+    valueEn: "≈ 442,000",
     unitPt: "hectares ardidos",
     unitEn: "hectares burned",
-    labelPt: "em 2017 — o pior ano de incêndios registado em Portugal",
-    labelEn: "in 2017 — the worst wildfire year on record in Portugal",
-    sources: [{ id: "icnfArdida", note: "Verificar valor exato antes de publicar." }],
+    labelPt: "até 31 de outubro de 2017 — mais de cinco vezes a média anual da década anterior",
+    labelEn: "by 31 October 2017 — more than five times the yearly average of the previous decade",
+    sources: [{ id: "icnfArdida", note: "442 418 ha de espaços florestais (dados provisórios), +428% face à média 2007–2016 (p. 3)." }],
   },
   {
     slug: "floresta-privada",

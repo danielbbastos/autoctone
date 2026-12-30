@@ -1,6 +1,6 @@
 /* The single scrollytelling page: maps SECTIONS into the vertical spine and
  * injects the data-heavy blocks as children keyed by section id. */
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getStat, SECTIONS, type Section } from "@/lib/narrative";
 import { PROFIT_ORGS, RESIST_ORGS } from "@/lib/organizations";
@@ -10,6 +10,7 @@ import { NarrativeSection } from "@/components/NarrativeSection";
 import { InvasionScene } from "@/components/InvasionScene";
 import { SpeciesGallery } from "@/components/SpeciesGallery";
 import { OrgList } from "@/components/OrgList";
+import { WhoProfits } from "@/components/WhoProfits";
 import { ActionList } from "@/components/ActionList";
 import { ForestShareChart } from "@/components/ForestShareChart";
 import { ShareButtons } from "@/components/ShareButtons";
@@ -17,6 +18,7 @@ import { SITE_COPY, localeUrl } from "@/lib/site";
 import { StatBlock } from "@/components/StatBlock";
 import { LandingHero } from "@/components/LandingHero";
 import { ForestReveal } from "@/components/ForestReveal";
+import { PedrogaoScene } from "@/components/PedrogaoScene";
 import { ForestRestore } from "@/components/ForestRestore";
 import { SectionNav } from "@/components/SectionNav";
 import { LangToggle } from "@/components/LangToggle";
@@ -34,7 +36,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
   const [heroSection, ...restSections]: readonly Section[] = SECTIONS;
 
   const sectionExtras: Partial<Record<string, ReactNode>> = {
-    lucro: <OrgList orgs={PROFIT_ORGS} locale={locale} />,
+    lucro: <WhoProfits orgs={PROFIT_ORGS} locale={locale} />,
     fogo: (
       <div className="flex flex-col gap-8 sm:flex-row">
         <StatBlock stat={getStat("pedrogao-mortos")} locale={locale} />
@@ -125,6 +127,22 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                   </div>
                 );
               }
+              // Pins, then plays as scroll-TRIGGERED beats rather than a scrubbed
+              // timeline: scroll starts each move, the move finishes on its own.
+              case "who-profits":
+                return (
+                  <NarrativeSection
+                    key={section.id}
+                    section={section}
+                    locale={locale}
+                    index={index}
+                    heading="h2"
+                    whoProfits
+                    seamAbove={section.seamAbove}
+                  >
+                    {sectionExtras[section.id]}
+                  </NarrativeSection>
+                );
               case "invasion":
                 return (
                   <InvasionScene
@@ -137,16 +155,21 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
                 );
               default:
                 return (
-                  <NarrativeSection
-                    key={section.id}
-                    section={section}
-                    locale={locale}
-                    index={index}
-                    heading="h2"
-                    seamAbove={section.seamAbove}
-                  >
-                    {sectionExtras[section.id]}
-                  </NarrativeSection>
+                  <Fragment key={section.id}>
+                    <NarrativeSection
+                      section={section}
+                      locale={locale}
+                      index={index}
+                      heading="h2"
+                      seamAbove={section.seamAbove}
+                      planeAbove={section.planeAbove}
+                    >
+                      {sectionExtras[section.id]}
+                    </NarrativeSection>
+                    {section.fireBeats ? (
+                      <PedrogaoScene beats={section.fireBeats} locale={locale} />
+                    ) : null}
+                  </Fragment>
                 );
             }
           })}
