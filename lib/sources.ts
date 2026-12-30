@@ -59,12 +59,13 @@ export const SOURCES = {
     short: "CTI 2017",
     source:
       "Comissão Técnica Independente (Assembleia da República) — relatórios dos incêndios de junho e de outubro de 2017",
+    url: "https://www.parlamento.pt/ArquivoDocumentacao/Documents/Incendios_Junho%202017_Relatorio.pdf",
     year: 2017,
   },
   icnfArdida: {
     short: "ICNF",
-    source: "ICNF — estatísticas de área ardida",
-    url: "https://www.icnf.pt",
+    source: "ICNF — 10.º Relatório Provisório de Incêndios Florestais 2017 (1 de janeiro a 31 de outubro)",
+    url: "https://www.icnf.pt/api/file/doc/2c45facee8d3e4f8",
     year: 2017,
   },
   cortica2024: {
@@ -155,6 +156,12 @@ export const SOURCES = {
       "Espanha cb0103es, Itália cb0012en, Grécia ca9999en), Tabela 1b «Forest characteristics»",
     url: "https://www.fao.org/forest-resources-assessment/past-assessments/fra-2020/country-reports/en",
     year: 2020,
+  },
+  pedrogaoVitimas: {
+    short: "Observador 2021",
+    source: "Observador — balanço do incêndio de Pedrógão Grande: 66 mortos e 253 feridos",
+    url: "https://observador.pt/2021/01/21/incendio-presidente-da-camara-de-pedrogao-grande-acusado-de-11-crimes/",
+    year: 2021,
   },
 } satisfies Record<string, Source>;
 

@@ -36,6 +36,13 @@ function allCitations(): Citation[] {
     ...SECTIONS.flatMap((sec) =>
       sec.body.map((claim, i): Citation => [`section:${sec.id}:body${i}`, claim.sources]),
     ),
+    ...SECTIONS.flatMap((sec) =>
+      "fireBeats" in sec
+        ? Object.entries(sec.fireBeats).map(
+            ([beat, claim]): Citation => [`section:${sec.id}:${beat}`, claim.sources],
+          )
+        : [],
+    ),
     ...ACTION_GROUPS.flatMap((g) =>
       g.actions.map((a): Citation => [`action:${g.slug}:${a.slug}`, a.claim.sources]),
     ),
@@ -85,6 +92,31 @@ describe("staged-run adjacency", () => {
     sections.forEach((section, i) => {
       if (section.scene === "staged-follow") {
         expect(sections[i - 1]?.scene, `prev → ${section.id}`).toBe("staged-lead");
+      }
+    });
+  });
+});
+
+describe("plane handover", () => {
+  /* The who-profits outro zooms a card until its colour is the whole screen and
+   * leaves it there; the next section paints the same colour so the join is
+   * invisible. Both halves are needed — a `planeAbove` section anywhere else is a
+   * colour block out of nowhere, and a who-profits scene without one ends on a
+   * flat field that cuts straight back to the canopy. */
+  const sections: readonly Section[] = SECTIONS;
+
+  it("every planeAbove section is immediately preceded by the who-profits scene", () => {
+    sections.forEach((section, i) => {
+      if (section.planeAbove) {
+        expect(sections[i - 1]?.scene, `prev → ${section.id}`).toBe("who-profits");
+      }
+    });
+  });
+
+  it("every who-profits scene is immediately followed by a planeAbove section", () => {
+    sections.forEach((section, i) => {
+      if (section.scene === "who-profits") {
+        expect(sections[i + 1]?.planeAbove, `${section.id} → next`).toBe(true);
       }
     });
   });

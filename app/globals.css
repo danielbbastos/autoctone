@@ -320,8 +320,10 @@ body {
  * source link and cross-link inside can be tabbed to before scroll has revealed
  * them. Focus forces the containing block to its resolved state so focus never
  * lands on an invisible control (WCAG 2.4.7). `!important` beats the animation's
- * filled value; a no-op on mobile/reduced-motion where blocks are already shown. */
-.staged-scene .section-index > *:focus-within {
+ * filled value; a no-op on mobile/reduced-motion where blocks are already shown.
+ * §6 (.plane-carry) rides the same ladder, so it needs the same guard. */
+.staged-scene .section-index > *:focus-within,
+.plane-carry .section-index > *:focus-within {
   opacity: 1 !important;
   filter: none !important;
 }
@@ -445,6 +447,751 @@ body {
     }
   }
 }
+/* ── Who-profits scene (the profit beat) ───────────────────────────────────
+ * One pinned stage, played as scroll-TRIGGERED beats.
+ *
+ * Every other scene on this page is scroll-DRIVEN: a view-timeline scrubs the
+ * animation, so motion tracks the wheel and freezes the moment the wheel does.
+ * This one inverts that. WhoProfitsStage publishes how far the reader has
+ * scrolled as `data-beat` on the track, and each beat is a STATE the elements
+ * below transition into — a nudge of the wheel starts a move, and the move then
+ * finishes on its own. `animation-timeline` cannot express that; transitions
+ * can, and they reverse for free when the reader scrolls back up.
+ *
+ * `data-beat` is cumulative ("0 1 2 3"), so [data-beat~="3"] reads as "beat 3
+ * or later" — attribute selectors have no >=.
+ *
+ *   0  copy centred and readable — the dwell, so arriving from §4 doesn't yank
+ *      the copy away before it has been read
+ *   1  copy slides out left, ghost numeral lagging the other way
+ *   2  first card swings in   3  second   4  third, then a beat to read the row
+ *   5  the outro, chained on transition-delay: stack, recentre, then zoom the
+ *      top card until its colour IS the screen — which is where §6 starts
+ *
+ * Copy and cards are layered in ONE grid cell of the stage: they are never both
+ * on screen, so they never have to share the stage's single 100dvh — the
+ * constraint that makes a sticky stage unforgiving (it cannot scroll).
+ */
+/* The colour the profit beat ends on: a card face, zoomed until it IS the
+ * screen. The card, the stage under it and the section below all paint from
+ * this one value — they have to match to the byte or the join shows. */
+:root {
+  --profit-plane: #022c22; /* emerald-950 */
+  --pedrogao-night: #120b08; /* §6 dissolves to this; the fire scene opens on it */
+}
+
+.who-profits-stage {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Plantation rows: evenly spaced stems, the same regimented grid the cards land
+ * in. Overscanned top and bottom so the drift never walks an edge into view;
+ * masked so it fades out rather than butting into the seam. */
+.who-profits-plantation {
+  position: absolute;
+  inset: -20vh 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 46px,
+    rgb(167 243 208 / 0.07) 46px 48px
+  );
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 28%, black 72%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 28%, black 72%, transparent);
+}
+
+.who-profits-wrap {
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+.who-profits-cards {
+  display: grid;
+  gap: 1.5rem;
+}
+.who-profits-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem;
+  border: 1px solid rgb(4 120 87 / 0.4);
+  border-radius: 1rem;
+  /* Fully opaque, not tinted: the canopy behind is busy enough to eat the cited
+   * figures, in the outro the cards stack and any transparency ghosts the one
+   * below through the top card, and this colour ends up being the page. */
+  background: var(--profit-plane);
+}
+
+/* Three across from lg up. This is layout, not motion, so it sits OUTSIDE the
+ * reduced-motion guard — a reader who wants no animation still gets the row. */
+@media (min-width: 1024px) {
+  .who-profits-cards {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+}
+
+/* Keyboard reveal, mirroring .staged-scene above: a card's site link and source
+ * links are tabbable long before the scroll has swung the card in, so focus
+ * forces the card AND its contents back to their resolved state and cancels the
+ * outro transform on the grid, so focus can never land inside a 6× plane or on
+ * an invisible card (WCAG 2.4.7). No-op wherever the transitions never run. */
+.who-profits-scene .who-profits-card:focus-within,
+.who-profits-scene .who-profits-card:focus-within > * {
+  opacity: 1 !important;
+  filter: none !important;
+}
+.who-profits-scene .who-profits-card:focus-within {
+  translate: none !important;
+  rotate: none !important;
+  transform: none !important;
+}
+.who-profits-scene .who-profits-cards:focus-within {
+  translate: none !important;
+  scale: none !important;
+}
+
+/* Not parallax — under a pin the viewport is stationary, so there is no page
+ * speed to lag behind. It only stops the backdrop freezing between beats, which
+ * is why it is the one thing here on a clock of its own. */
+@keyframes who-profits-drift {
+  from {
+    translate: 0 -8vh;
+  }
+  to {
+    translate: 0 8vh;
+  }
+}
+
+/* As with the staged run, the pin itself lives in the guard: without motion, or
+ * on a viewport too short to hold a card, the stage stays in normal flow, copy
+ * above cards, and nothing moves. ≥700px tall (stricter than the staged block's
+ * 600px) because a card is taller than a copy block.
+ *
+ * Everything is additionally gated on [data-beat], which only exists once
+ * WhoProfitsStage has mounted — so with JS off the section degrades to that same
+ * static layout instead of stranding the cards off-stage at opacity 0. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) and (min-height: 700px) {
+  .who-profits-track[data-beat] {
+    height: var(--who-profits-track, 570vh);
+  }
+  .who-profits-track[data-beat] .who-profits-stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: grid;
+    align-items: center;
+    /* `clip`, not `hidden`: it keeps the outro plane (6× the card, far taller
+     * than the stage) from painting over the neighbouring sections, without
+     * creating a scroll container. Cards waiting at +70vw are clipped only
+     * while off-screen. */
+    overflow: clip;
+  }
+  /* Layered, not stacked: the copy leaves before the cards arrive. */
+  .who-profits-track[data-beat] .who-profits-copy,
+  .who-profits-track[data-beat] .who-profits-wrap {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+  .who-profits-track[data-beat] .who-profits-copy {
+    /* The stage supplies the height now, so the copy drops the min-h-screen and
+     * vertical padding it carries for the unpinned fallback. */
+    min-height: 0;
+    padding-block: 0;
+  }
+  .who-profits-track[data-beat] .who-profits-cards {
+    perspective: 1400px; /* on the PARENT — the cards themselves only rotate */
+    /* Scale about the first column's centre, where the stack forms, so the zoom
+     * grows out of the stack instead of dragging it across the screen. */
+    transform-origin: calc(100% / 6 - 0.6667rem) 50%;
+    will-change: translate, scale;
+  }
+  .who-profits-track[data-beat] .who-profits-card {
+    --stack-x: 0px;
+    transform-origin: 100% 50%;
+    will-change: translate, rotate, transform;
+  }
+  .who-profits-track[data-beat] .who-profits-plantation {
+    will-change: translate;
+    animation: who-profits-drift 18s ease-in-out infinite alternate;
+  }
+
+  /* ── The states ──────────────────────────────────────────────────────────
+   * Beat 1: the copy leaves the way it was read, sideways, clearing the stage
+   * for what arrives from the other side. The ghost numeral rides it but pulls
+   * the other way, so the two separate instead of moving as one rigid block. */
+  .who-profits-track[data-beat~="1"] .who-profits-copy {
+    translate: -70vw;
+    opacity: 0;
+  }
+  .who-profits-track[data-beat~="1"] .section-index::before {
+    translate: 22vw; /* ↑ more = stronger lag (0 = moves with the copy) */
+  }
+
+  /* Beats 2-4: each card hinges in on its own right edge, like a page being
+   * laid down. The independent `translate`/`rotate` properties (rather than one
+   * `transform` list) apply in a fixed order — translate, then rotate — so the
+   * card travels into its column first and pivots about its own origin. Keeping
+   * them off `transform` also leaves that property free for the outro to stack
+   * the card without either move clobbering the other. */
+  .who-profits-track[data-beat] .who-profits-card {
+    translate: 70vw;
+    rotate: y -62deg;
+    opacity: 0;
+  }
+  .who-profits-track[data-beat~="2"] .who-profits-card:nth-child(1),
+  .who-profits-track[data-beat~="3"] .who-profits-card:nth-child(2),
+  .who-profits-track[data-beat~="4"] .who-profits-card:nth-child(3) {
+    translate: 0;
+    rotate: y 0deg;
+    opacity: 1;
+  }
+
+  /* Beat 5, the outro. Each card slides one column-plus-gap left per position,
+   * so all three land on the first column as a single stack. `transform` (not
+   * `translate`) because the swing-in already owns the independent properties;
+   * the two compose. */
+  .who-profits-track[data-beat] .who-profits-card:nth-child(2) {
+    --stack-x: calc(-100% - 2rem);
+  }
+  .who-profits-track[data-beat] .who-profits-card:nth-child(3) {
+    --stack-x: calc(-200% - 4rem);
+  }
+  .who-profits-track[data-beat~="5"] .who-profits-card {
+    --stack-delay: 0ms;
+    transform: translateX(var(--stack-x));
+  }
+  /* The stack sits in column one; `translate` walks it to the middle of the row
+   * — the shift is (W + gap)/3, half the row minus half a column, which stays
+   * correct at every width because the wrap is centred. Then `scale` brings it
+   * toward the reader until the top card is the whole screen.
+   *
+   * That growth is the ONLY thing allowed to cover the canopy. Fading a colour
+   * in underneath would read as the next section's background arriving early —
+   * the card has to become the page by itself, and then §6 (.plane-carry) picks
+   * the same colour up, so scrolling off the pin crosses nothing at all.
+   *
+   * Which makes the scale a coverage budget, not taste: a column is
+   * (min(84rem, 100vw) - 3rem - 4rem) / 3, capped at 411px once the wrap stops
+   * growing, so covering the width takes 100vw / 411 — 6.2 at 2560, 8.4 on an
+   * ultrawide. 10 clears 4110px, and the overshoot is what carries the card's
+   * rounded corners and border off-screen instead of leaving a giant frame.
+   * (Width binds, never height: the card is portrait, the viewport landscape.) */
+  .who-profits-track[data-beat~="5"] .who-profits-cards {
+    --recentre-delay: 700ms;
+    --zoom-delay: 1200ms;
+    translate: calc(100% / 3 + 0.6667rem);
+    scale: 10;
+  }
+  /* Everything printed on the cards goes, leaving only the colour. */
+  .who-profits-track[data-beat~="5"] .who-profits-card > * {
+    --dissolve-delay: 1400ms;
+    --blur-delay: 1200ms;
+    opacity: 0;
+    filter: blur(18px);
+  }
+  .who-profits-track[data-beat~="5"] .who-profits-plantation {
+    --plantation-delay: 0ms;
+    opacity: 0;
+  }
+
+  /* ── What makes the states move ──────────────────────────────────────────
+   * Held back until [data-ready], one frame after the first beat paints:
+   * mounting the controller moves the cards from the static fallback layout to
+   * beat 0, and that jump must not be animated — only what the reader does
+   * afterwards should be.
+   *
+   * Delays live in custom properties rather than in these shorthands because a
+   * transition takes its timing from the state it moves INTO, and only the
+   * beat-5 rules above override them. That is what lets the outro chain forward
+   * (stack, then recentre, then zoom) and unwind in the opposite order on the
+   * way back up, from a single declaration each. */
+  .who-profits-track[data-beat][data-ready] .who-profits-copy {
+    transition:
+      translate 900ms cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 600ms linear;
+  }
+  .who-profits-track[data-beat][data-ready] .section-index::before {
+    transition: translate 900ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .who-profits-track[data-beat][data-ready] .who-profits-card {
+    transition:
+      translate 800ms cubic-bezier(0.55, 0, 1, 0.45),
+      rotate 800ms cubic-bezier(0.55, 0, 1, 0.45),
+      opacity 400ms linear,
+      transform 700ms cubic-bezier(0.65, 0, 0.35, 1) var(--stack-delay, 900ms);
+  }
+  /* Decelerating on the way in, where the old scrubbed version could only be
+   * linear: the card is now free to land rather than track the wheel. Must
+   * out-specify the rule above, which supplies the swing-OUT timing. */
+  .who-profits-track[data-beat~="2"][data-ready] .who-profits-card:nth-child(1),
+  .who-profits-track[data-beat~="3"][data-ready] .who-profits-card:nth-child(2),
+  .who-profits-track[data-beat~="4"][data-ready] .who-profits-card:nth-child(3) {
+    transition:
+      translate 850ms cubic-bezier(0.16, 1, 0.3, 1),
+      rotate 850ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 500ms linear,
+      transform 700ms cubic-bezier(0.65, 0, 0.35, 1) var(--stack-delay, 900ms);
+  }
+  .who-profits-track[data-beat][data-ready] .who-profits-cards {
+    transition:
+      translate 700ms cubic-bezier(0.65, 0, 0.35, 1) var(--recentre-delay, 900ms),
+      scale 1200ms cubic-bezier(0.5, 0, 0.75, 0) var(--zoom-delay, 0ms);
+  }
+  /* Blur leads opacity by 200ms — the text goes out of focus before it goes out,
+   * which reads as the surface coming past the reader rather than a fade. */
+  .who-profits-track[data-beat][data-ready] .who-profits-card > * {
+    transition:
+      opacity 900ms linear var(--dissolve-delay, 0ms),
+      filter 900ms linear var(--blur-delay, 0ms);
+  }
+  .who-profits-track[data-beat][data-ready] .who-profits-plantation {
+    transition: opacity 700ms linear var(--plantation-delay, 400ms);
+  }
+}
+
+/* ── The plane hand-off (§6) ───────────────────────────────────────────────
+ * The scene above ends by zooming a card until its colour IS the screen, and
+ * leaves it there. This section continues that same field — and because the
+ * field is already still by the time the reader arrives, the copy has no reason
+ * to slide up into it: the section pins as well, and its blocks resolve one at a
+ * time exactly where they will be read. Only once they are all in does the plane
+ * itself dissolve into the night the fire scene opens on, without anything moving.
+ *
+ * Two guards, deliberately different:
+ *   - the COLOUR is gated with the scene above (≥1024×700). No zoom, no plane to
+ *     continue, so the section is just a section.
+ *   - the PIN additionally needs a taller viewport (≥900px). A sticky stage
+ *     cannot scroll, and this copy runs ~700px, so anything shorter would hide
+ *     the end of it. Below that the section stays in normal flow and simply
+ *     scrolls, which is what every other section does. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) and (min-height: 700px) {
+  /* Unpinned fallback: the section box carries the colour and lets it go at its
+   * foot. Where the pin below applies, the stage covers this completely. */
+  .plane-carry {
+    background-image: linear-gradient(to bottom, var(--profit-plane) 0 58%, var(--pedrogao-night));
+  }
+}
+
+/* The plane darkens to the fire scene's opening colour under copy that never
+ * moves, so the page changes surface without an edge travelling across it. */
+@keyframes plane-dissolve {
+  to {
+    background-color: var(--pedrogao-night);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) and (min-height: 900px) {
+  @supports (animation-timeline: view()) {
+    .plane-carry {
+      view-timeline-name: --plane;
+      view-timeline-axis: block;
+      height: 450vh; /* ↑ more = slower ladder, longer pinned */
+      /* The stage owns the colour once pinned; a gradient on the scrolling
+       * section box would only drag an edge across underneath it. */
+      background-image: none;
+    }
+    .plane-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100dvh;
+      background-color: var(--profit-plane);
+      animation: plane-dissolve linear both;
+      animation-timeline: --plane;
+      animation-range: contain 74% contain 100%;
+    }
+    /* One shared window shifted per sibling by --i, set from nth-child so the
+     * cascade owns the ordering and the component keeps no index bookkeeping —
+     * the same ladder the staged run uses, down to the keyframes. The window is
+     * narrower than the step, so each block lands and then holds before the next
+     * starts: one at a time, and the gap is the beat the reader scrolls through.
+     * Ends at 66%, leaving the plane a clear run to dissolve afterwards. */
+    .plane-carry .section-index > * {
+      --i: 0;
+      animation: staged-focus linear both;
+      animation-timeline: --plane;
+      animation-range: contain calc(2% + var(--i) * 11%) contain calc(11% + var(--i) * 11%);
+    }
+    .plane-carry .section-index > *:nth-child(2) {
+      --i: 1;
+    }
+    .plane-carry .section-index > *:nth-child(3) {
+      --i: 2;
+    }
+    .plane-carry .section-index > *:nth-child(4) {
+      --i: 3;
+    }
+    .plane-carry .section-index > *:nth-child(5) {
+      --i: 4;
+    }
+    .plane-carry .section-index > *:nth-child(6) {
+      --i: 5;
+    }
+    /* Resolves with the kicker rather than sitting on the plane waiting for it. */
+    .plane-carry .section-index::before {
+      animation: staged-focus-ghost linear both;
+      animation-timeline: --plane;
+      animation-range: contain 2% contain 11%;
+    }
+  }
+}
+
+/* ── Pedrógão fire scene ───────────────────────────────────────────────────
+ * Base styles are the LAST frame (ash, bare trunks, the cork oak in colour, all
+ * captions stacked), so reduced motion and unsupported browsers get the ending.
+ * Everything that burns is invisible at rest and exists only while the timeline
+ * supplies it. Living and burnt trees share coordinates: the wipe between them
+ * is hidden under the painted fire band travelling over the same edge. */
+.pedrogao-scene {
+  position: relative;
+  --seam-color: var(--pedrogao-night);
+  view-timeline-name: --pedrogao;
+  view-timeline-axis: block;
+}
+.pedrogao-stage {
+  --fu: min(1vh, 1.5vw);
+  --front-w: 80vw;
+  position: relative;
+  isolation: isolate;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: linear-gradient(to bottom, #2b2f2e, #59605c 55%, #8b8f86 82%, #6f7068);
+}
+.pedrogao-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pedrogao-sky {
+  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--pedrogao-night) 0%,
+    #2a130b 32%,
+    #6b2a12 60%,
+    #b9501c 82%,
+    #d9772c 100%
+  );
+}
+.pedrogao-glow {
+  opacity: 0;
+  background: radial-gradient(70% 85% at 0% 88%, #ffb347, rgb(234 88 12 / 0.7) 35%, transparent 75%);
+}
+.pedrogao-far {
+  color: #3a332e;
+}
+.pedrogao-mid {
+  color: #211c19;
+}
+.pedrogao-near {
+  color: #0e0b0a;
+}
+/* Backlit: haze takes the fire's colour, more of it the further back. */
+.pedrogao-living .pedrogao-far {
+  color: #54200f;
+}
+.pedrogao-living .pedrogao-mid {
+  color: #2e130b;
+}
+.pedrogao-living {
+  clip-path: inset(0 0 0 100%);
+}
+.pedrogao-front {
+  opacity: 0;
+  background: url("/fire-forest.jpg") center bottom / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 35% 65%, transparent);
+  mask-size: var(--front-w) 100%;
+  mask-repeat: no-repeat;
+}
+.pedrogao-oak {
+  position: absolute;
+  left: 50%;
+  bottom: calc(1 * var(--fu));
+  height: calc(50 * var(--fu));
+  max-width: none;
+  transform: translateX(-50%);
+  filter: brightness(0.85) saturate(0.8);
+}
+.pedrogao-sparks {
+  opacity: 0;
+}
+.pedrogao-bark {
+  fill: #ffc46b;
+  stroke: #f97316;
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pedrogao-spot,
+.pedrogao-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.pedrogao-flame-base {
+  stop-color: #ffd88a;
+}
+.pedrogao-flame-root {
+  stop-color: #f97316;
+  stop-opacity: 0;
+}
+.pedrogao-flame-body {
+  stop-color: #f97316;
+}
+.pedrogao-flame-tip {
+  stop-color: #b91c1c;
+  stop-opacity: 0;
+}
+.pedrogao-ground {
+  background: linear-gradient(to top, #0b0908 3%, rgb(11 9 8 / 0.75) 9%, transparent 20%);
+}
+.pedrogao-blackout {
+  opacity: 0;
+  background: #000;
+}
+.pedrogao-captions {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  gap: 1rem;
+  padding: 12vh 1.5rem 4rem;
+  text-align: center;
+  background: linear-gradient(to bottom, rgb(10 8 7 / 0.6), transparent);
+}
+.pedrogao-caption {
+  margin-inline: auto;
+  max-width: 40rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2.4vw, 1.9rem);
+  line-height: 1.3;
+  text-wrap: balance;
+  color: #fff7ed;
+  text-shadow: 0 1px 14px rgb(0 0 0 / 0.75);
+}
+.pedrogao-caption--cited > span {
+  justify-content: center;
+}
+.pedrogao-caption--cited > span :is(span, a) {
+  color: #e7e5e4;
+}
+/* Same keyboard guard as .staged-scene: the source link is tabbable early. */
+.pedrogao-caption:focus-within {
+  opacity: 1 !important;
+}
+
+@keyframes pedrogao-sky-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pedrogao-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pedrogao-sparks-life {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  98% {
+    opacity: 1;
+  }
+}
+@keyframes pedrogao-caption-life {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+}
+@keyframes pedrogao-drift {
+  from {
+    translate: var(--from-x) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+/* Vertical half of the flight. Paired with the linear drift on `translate`,
+ * the ease-out climb and ease-in fall add up to an arc. */
+@keyframes pedrogao-loft {
+  0% {
+    transform: translateY(-330px) rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  40% {
+    transform: translateY(-520px) rotate(260deg);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(0) rotate(700deg);
+  }
+}
+@keyframes pedrogao-burn-out {
+  from {
+    opacity: 0;
+  }
+  5%,
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pedrogao-ignite {
+  from {
+    scale: 0;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes pedrogao-flicker {
+  from {
+    transform: scaleY(0.86) skewX(-3deg);
+  }
+  to {
+    transform: scaleY(1.08) skewX(4deg);
+  }
+}
+/* Both run over one range, so the clip edge stays under the band's centre. */
+@keyframes pedrogao-consume {
+  from {
+    clip-path: inset(0 0 0 -40%);
+  }
+  to {
+    clip-path: inset(0 0 0 140%);
+  }
+}
+@keyframes pedrogao-front-pass {
+  from {
+    opacity: 1;
+    mask-position: calc(-40vw - var(--front-w) / 2) 0;
+  }
+  to {
+    opacity: 1;
+    mask-position: calc(140vw - var(--front-w) / 2) 0;
+  }
+}
+@keyframes pedrogao-blackout {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35%,
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes pedrogao-oak-return {
+  from {
+    filter: brightness(0.06) saturate(0.2);
+  }
+  to {
+    filter: brightness(0.85) saturate(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .pedrogao-scene {
+      height: 560vh; /* ↑ more = slower fire, longer pinned */
+    }
+    .pedrogao-stage {
+      position: sticky;
+      top: 0;
+    }
+    .pedrogao-sky {
+      animation: pedrogao-sky-out linear both;
+      animation-timeline: --pedrogao;
+      animation-range: contain 82% contain 83%;
+    }
+    .pedrogao-glow {
+      animation: pedrogao-appear linear both;
+      animation-timeline: --pedrogao;
+      animation-range: contain 14% contain 50%;
+    }
+    .pedrogao-sparks {
+      animation: pedrogao-sparks-life linear both;
+      animation-timeline: --pedrogao;
+      animation-range: contain 16% contain 83%;
+    }
+    .pedrogao-bark {
+      animation:
+        pedrogao-drift linear both,
+        pedrogao-loft linear both,
+        pedrogao-burn-out linear both;
+      /* Omitted from a shorthand LIST, duration compiles to 0s, which pins a
+       * scroll-driven animation at its end. `auto` spans the range. */
+      animation-duration: auto;
+      animation-timeline: --pedrogao;
+      animation-range: contain calc(16% + var(--i) * 4%) contain calc(34% + var(--i) * 4%);
+    }
+    .pedrogao-spot {
+      animation: pedrogao-ignite ease-out both;
+      animation-timeline: --pedrogao;
+      animation-range: contain calc(33% + var(--i) * 4%) contain calc(41% + var(--i) * 4%);
+    }
+    .pedrogao-flame {
+      animation: pedrogao-flicker 0.7s ease-in-out infinite alternate;
+      animation-delay: calc(var(--i) * -0.23s);
+    }
+    .pedrogao-living {
+      animation: pedrogao-consume linear both;
+      animation-timeline: --pedrogao;
+      animation-range: contain 54% contain 79%;
+    }
+    .pedrogao-front {
+      animation: pedrogao-front-pass linear both;
+      animation-timeline: --pedrogao;
+      animation-range: contain 54% contain 79%;
+    }
+    .pedrogao-blackout {
+      animation: pedrogao-blackout linear both;
+      animation-timeline: --pedrogao;
+      animation-range: contain 76% contain 92%;
+    }
+    .pedrogao-oak {
+      animation: pedrogao-oak-return linear both;
+      animation-timeline: --pedrogao;
+      animation-range: contain 86% contain 96%;
+    }
+    .pedrogao-caption {
+      grid-area: 1 / 1;
+      animation: pedrogao-caption-life linear both;
+      animation-timeline: --pedrogao;
+    }
+    .pedrogao-caption:nth-child(1) {
+      animation-range: contain 1% contain 19%;
+    }
+    .pedrogao-caption:nth-child(2) {
+      animation-range: contain 24% contain 52%;
+    }
+    .pedrogao-caption:nth-child(3) {
+      animation-name: pedrogao-appear;
+      animation-range: contain 89% contain 95%;
+    }
+  }
+}
+
 @keyframes inv-rise {
   from {
     transform: translateY(2.5rem);
