@@ -253,7 +253,7 @@ export const SECTIONS = [
         sources: [
           {
             id: "cti2017",
-            note: "Relatório de outubro, p. 144 (PDF): 112 vítimas nos dois eventos. Relatório de junho, p. 113: copas junto aos locais das fatalidades.",
+            note: "Relatório de outubro, p. 144 (PDF): 112 vítimas nos dois eventos. Relatório de junho, p. 44: 2017 foi «o mais trágico desde que há registos» em vidas perdidas; p. 113: copas junto aos locais das fatalidades.",
           },
         ],
       },
